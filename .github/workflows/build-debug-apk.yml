@@ -14,8 +14,9 @@ concurrency:
 
 jobs:
   build:
-    name: Assemble github debug APK
+    name: Assemble GitHub debug APK
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
@@ -23,25 +24,37 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
-          cache: gradle
+          java-version: "21"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: ''
 
-      - name: Install required SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - name: Install pinned Android SDK, NDK and CMake
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;3.22.1"; then
+              exit 0
+            fi
+            echo "Android SDK installation attempt $attempt failed; retrying in 15 seconds..." >&2
+            sleep 15
+          done
+          echo "Android SDK installation failed after 3 attempts." >&2
+          exit 1
 
-      - name: Grant execute permission for gradlew
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Grant execute permission for Gradle wrapper
         run: chmod +x ./gradlew
 
-      - name: Build debug APK
+      - name: Build GitHub debug APK
         run: ./gradlew :app:assembleGithubDebug --no-daemon --stacktrace
 
       - name: Upload debug APK
@@ -50,3 +63,4 @@ jobs:
           name: open-headunit-github-debug
           path: app/build/outputs/apk/github/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
