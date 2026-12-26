@@ -266,6 +266,7 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         renderHome()
+        setupTigorWelcome(view)
 
         activity?.findViewById<View>(R.id.status_notices)?.let { notices ->
             val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
@@ -666,6 +667,7 @@ class HomeFragment : Fragment() {
     private fun renderHomeInfo() {
         val ctx = context ?: return
         val root = view ?: return
+        renderTigorWelcome(root)
         HomeUiHelper.applyInfoBlock(
             rootView = root,
             settings = App.provide(ctx).settings,
@@ -675,6 +677,28 @@ class HomeFragment : Fragment() {
             speed = HomeUiHelper.speedText(gpsSpeedKmh),
             countdownVisible = decision?.status == HomePrimaryPolicy.Status.RECONNECTING
         )
+    }
+
+    /** A lightweight, always-live greeting for the Tigor launcher. It never gates projection. */
+    private fun setupTigorWelcome(root: View) {
+        val panel = root.findViewById<View>(R.id.tigor_welcome_panel) ?: return
+        panel.alpha = 0f
+        panel.translationY = 8f
+        panel.animate().alpha(1f).translationY(0f).setDuration(420L).start()
+        renderTigorWelcome(root)
+    }
+
+    private fun renderTigorWelcome(root: View) {
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val greeting = when (hour) {
+            in 5..11 -> R.string.tigor_greeting_morning
+            in 12..16 -> R.string.tigor_greeting_afternoon
+            in 17..20 -> R.string.tigor_greeting_evening
+            else -> R.string.tigor_greeting_night
+        }
+        root.findViewById<TextView>(R.id.tigor_welcome_greeting)?.text = getString(greeting, "Ashwin")
+        root.findViewById<TextView>(R.id.tigor_welcome_clock)?.text = clockText()
+        root.findViewById<TextView>(R.id.tigor_welcome_date)?.text = dateText()
     }
 
     // The format follows the unit's locale and its 12/24 hour setting, which is what the driver
@@ -691,7 +715,6 @@ class HomeFragment : Fragment() {
         homeInfoTicker = null
         stopSpeedUpdates()
         gpsSpeedKmh = null
-        if (!appSettings.showHomeClock && !appSettings.showHomeSpeed) return
         if (appSettings.showHomeSpeed) {
             // Whatever the unit already knows, so the readout is not blank while the chip locks.
             gpsSpeedKmh = LocationHolder.currentGpsFix(requireContext(), SPEED_MAX_AGE_MS)
@@ -700,14 +723,11 @@ class HomeFragment : Fragment() {
             startSpeedUpdates()
         }
         renderHomeInfo()
-        if (appSettings.showHomeClock) {
-            homeInfoTicker = viewLifecycleOwner.lifecycleScope.launch {
-                while (isActive) {
-                    val now = System.currentTimeMillis()
-                    renderHomeInfo()
-                    // To the next minute, so the clock turns over with the unit's own.
-                    delay(MINUTE_MS - now % MINUTE_MS + CLOCK_SLACK_MS)
-                }
+        homeInfoTicker = viewLifecycleOwner.lifecycleScope.launch {
+            while (isActive) {
+                val now = System.currentTimeMillis()
+                renderHomeInfo()
+                delay(MINUTE_MS - now % MINUTE_MS + CLOCK_SLACK_MS)
             }
         }
     }
