@@ -2234,7 +2234,7 @@
     <string name="tigor_greeting_morning">Good morning, %1$s.</string>
     <string name="tigor_greeting_afternoon">Good afternoon, %1$s.</string>
     <string name="tigor_greeting_evening">Good evening, %1$s.</string>
-    <string name="tigor_greeting_night">Good night, %1$s.</string>
+    <string name="tigor_greeting_night">Welcome back, %1$s.</string>
     <string name="tigor_greeting_morning_preview">Good morning, Ashwin.</string>
     <string name="tigor_welcome_subtitle">WELCOME TO YOUR TIGOR</string>
 </resources>
